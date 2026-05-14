@@ -32,6 +32,8 @@ import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.NpcID;
 import net.runelite.api.coords.WorldArea;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
@@ -765,6 +767,13 @@ public class SlayerTaskRegistry {
                         createNpcLocationsFromWorldPoint("Zygomites", zygomitesLocation, config.zygomitesInfo().split("\n"))
                 ))
         );
+    }
+
+    public List<SlayerTask> getAllTasks()
+    {
+        List<SlayerTask> list = new ArrayList<>(tasks.values());
+        list.sort(Comparator.comparing(t -> t.getName().toLowerCase()));
+        return list;
     }
 
     public SlayerTask getSlayerTaskByNpcName(String npcName)

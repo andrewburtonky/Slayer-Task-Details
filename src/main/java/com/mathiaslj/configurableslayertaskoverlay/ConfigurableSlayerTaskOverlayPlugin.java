@@ -50,6 +50,7 @@ import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
+import com.mathiaslj.configurableslayertaskoverlay.panels.SlayerTaskConfigPanel;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.game.ItemVariationMapping;
 import net.runelite.client.config.ConfigManager;
@@ -60,8 +61,12 @@ import net.runelite.client.game.npcoverlay.NpcOverlayService;
 import net.runelite.client.events.PluginMessage;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.ui.ClientToolbar;
+import net.runelite.client.ui.NavigationButton;
+import net.runelite.client.ui.components.colorpicker.ColorPickerManager;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.ui.overlay.worldmap.WorldMapPointManager;
+import net.runelite.client.util.ImageUtil;
 import net.runelite.client.util.Text;
 import net.runelite.api.widgets.ComponentID;
 import net.runelite.api.RenderOverview;
@@ -129,6 +134,15 @@ public class ConfigurableSlayerTaskOverlayPlugin extends Plugin {
     @Inject
     private ClientThread clientThread;
 
+    @Inject
+    private ClientToolbar clientToolbar;
+
+    @Inject
+    private ColorPickerManager colorPickerManager;
+
+    private SlayerTaskConfigPanel taskConfigPanel;
+    private NavigationButton navButton;
+
     @Getter
     private SlayerTask currentSlayerTask;
 
@@ -141,6 +155,16 @@ public class ConfigurableSlayerTaskOverlayPlugin extends Plugin {
             return parseSavedLocations(saved);
         });
 
+        final java.awt.image.BufferedImage icon = ImageUtil.loadImageResource(getClass(), "/slayer_icon.png");
+        taskConfigPanel = new SlayerTaskConfigPanel(configManager, slayerTaskRegistry, colorPickerManager);
+        navButton = NavigationButton.builder()
+                .tooltip("Slayer Task Config")
+                .icon(icon)
+                .priority(8)
+                .panel(taskConfigPanel)
+                .build();
+        clientToolbar.addNavigation(navButton);
+
         if (client.getGameState() == net.runelite.api.GameState.LOGGED_IN) {
             loginFlag = true;
             clientThread.invokeLater(this::updateTaskFromVarbits);
@@ -151,7 +175,7 @@ public class ConfigurableSlayerTaskOverlayPlugin extends Plugin {
     protected void shutDown() {
         overlayManager.remove(slayerTaskOverlay);
         worldMapPointManager.removeIf(SlayerTaskWorldMapPoint.class::isInstance);
-
+        clientToolbar.removeNavigation(navButton);
         completeTask();
     }
 
@@ -251,6 +275,14 @@ public class ConfigurableSlayerTaskOverlayPlugin extends Plugin {
 
     @Subscribe
     public void onConfigChanged(ConfigChanged event) {
+        // Refresh the config panel when custom notes or colors change
+        if (event.getGroup().equals("slayer-task-notes") || event.getGroup().equals("slayer-task-color")) {
+            if (taskConfigPanel != null) {
+                javax.swing.SwingUtilities.invokeLater(() -> taskConfigPanel.refresh());
+            }
+            return;
+        }
+
         // Ignore changes from other plugins
         if (!event.getGroup().equals(ConfigurableSlayerTaskOverlayConfig.CONFIG_GROUP_NAME)) {
             return;

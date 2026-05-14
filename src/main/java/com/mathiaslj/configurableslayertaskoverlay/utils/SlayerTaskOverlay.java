@@ -78,8 +78,11 @@ public class SlayerTaskOverlay extends OverlayPanel {
         boolean shouldHide = plugin.isTaskOverlayDismissed();
 
         if (!shouldHide) {
+            Color taskColor = configManager.getConfiguration("slayer-task-color", task.getName().toLowerCase(), Color.class);
+            if (taskColor == null) taskColor = Color.YELLOW;
+
             for (NpcLocation npcLocation : task.getLocations()) {
-                panelComponent.getChildren().add(LineComponent.builder().left(npcLocation.getName()).leftColor(Color.YELLOW).build());
+                panelComponent.getChildren().add(LineComponent.builder().left(npcLocation.getName()).leftColor(taskColor).build());
 
                 for (String teleport : npcLocation.getTeleports()) {
                     panelComponent.getChildren().add(LineComponent.builder().left("- " + teleport).build());
@@ -89,6 +92,12 @@ public class SlayerTaskOverlay extends OverlayPanel {
             if (task.getInformation() != null) {
                 panelComponent.getChildren().add(LineComponent.builder().left(" ").build());
                 panelComponent.getChildren().add(LineComponent.builder().left(task.getInformation()).build());
+            }
+
+            String customNotes = configManager.getConfiguration("slayer-task-notes", task.getName().toLowerCase());
+            if (customNotes != null && !customNotes.isEmpty()) {
+                panelComponent.getChildren().add(LineComponent.builder().left(" ").build());
+                panelComponent.getChildren().add(LineComponent.builder().left(customNotes).leftColor(Color.WHITE).build());
             }
         }
 
